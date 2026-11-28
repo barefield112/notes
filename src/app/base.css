@@ -1,0 +1,54 @@
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #000;
+}
+html[data-mode='spectator'],
+html[data-mode='spectator'] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  position: fixed;
+  inset: 0;
+}
+html[data-mode='magician'] body {
+  background: #f6f5f2;
+}
+
+.pin-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 30vh;
+}
+.pin-box {
+  position: relative;
+  padding: 18px 26px;
+  border-radius: 20px;
+  background: rgba(40, 40, 42, 0.9);
+}
+.pin-dots {
+  display: flex;
+  gap: 14px;
+}
+.pin-dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+}
+.pin-dots span.on {
+  background: #fff;
+}
+.pin-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  font-size: 16px;
+}

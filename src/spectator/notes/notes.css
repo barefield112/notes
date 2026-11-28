@@ -1,0 +1,609 @@
+/* ==========================================================================
+   iOS Notes recreation. Measurements taken from 1170×2532 (3×) reference
+   screenshots, so 1 CSS px here = 1 iOS point on a 390pt-wide iPhone.
+   ========================================================================== */
+
+.ios-notes {
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--sat-fallback, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--sab-fallback, 0px));
+  --font: -apple-system, 'SF Pro Text', 'SF Pro', system-ui, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-display: -apple-system, 'SF Pro Display', 'SF Pro', system-ui, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  background: var(--bg);
+  color: var(--label);
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.41px;
+}
+
+.ios-notes.framed {
+  position: absolute;
+  --sat-fallback: 47px;
+  --sab-fallback: 34px;
+}
+
+.ios-notes[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000;
+  --card: #1c1c1e;
+  --card-press: #2c2c2e;
+  --label: #fff;
+  --secondary: #98989f;
+  --placeholder: #adadae;
+  --tertiary: #5a5a5e;
+  --separator: #38383b;
+  --accent: #e4af0a;
+  --caret: #dbb03d;
+  --done-bg: #dbb03c;
+  --done-fg: #fffc73;
+  --glass: rgba(30, 30, 32, 0.8);
+  --glass-strong: rgba(34, 34, 36, 0.86);
+  --glass-ring: rgba(255, 255, 255, 0.11);
+  --glass-shadow: none;
+  --icon: #fff;
+  --icon-disabled: #595959;
+  --edge-top: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.92) 45%, rgba(0, 0, 0, 0) 100%);
+  --edge-bottom: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 100%);
+  --check-cut: #1e1e20;
+}
+
+.ios-notes[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f2f7;
+  --note-bg: #fff;
+  --card: #fff;
+  --card-press: #e5e5ea;
+  --label: #000;
+  --secondary: #8a8a8e;
+  --placeholder: #8a8a8e;
+  --tertiary: #c4c4c6;
+  --separator: #d5d5d8;
+  --accent: #e0a500;
+  --caret: #e0a500;
+  --done-bg: #e5b324;
+  --done-fg: #fff;
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass-ring: rgba(0, 0, 0, 0.06);
+  --glass-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  --icon: #1c1c1e;
+  --icon-disabled: #b5b5b8;
+  --edge-top: linear-gradient(to bottom, rgba(242, 242, 247, 1) 0%, rgba(242, 242, 247, 0.9) 45%, rgba(242, 242, 247, 0) 100%);
+  --edge-bottom: linear-gradient(to top, rgba(242, 242, 247, 0.85) 0%, rgba(242, 242, 247, 0) 100%);
+  --check-cut: #fff;
+}
+.ios-notes[data-theme='light'] .note-screen {
+  --bg: #fff;
+  --edge-top: linear-gradient(to bottom, #fff 0%, rgba(255, 255, 255, 0.9) 45%, rgba(255, 255, 255, 0) 100%);
+  --edge-bottom: linear-gradient(to top, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.ios-notes button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ios-notes .focus-proxy {
+  position: absolute;
+  top: 0;
+  left: -100px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  font-size: 16px;
+  pointer-events: none;
+}
+
+/* ---------- navigation layers ---------- */
+.ios-notes .layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  background: var(--bg);
+}
+
+.ios-notes .screen {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.ios-notes .scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.ios-notes .scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.ios-notes .nav-spacer {
+  flex: none;
+  height: calc(var(--safe-top) + 44px);
+}
+
+.ios-notes .bottom-spacer {
+  height: calc(var(--safe-bottom) + 90px);
+}
+
+/* ---------- glass controls ---------- */
+.ios-notes .glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 0 0 1px var(--glass-ring), var(--glass-shadow);
+  color: var(--icon);
+}
+
+.ios-notes .circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ios-notes .circle.big {
+  width: 47px;
+  height: 47px;
+}
+.ios-notes .circle:active,
+.ios-notes .pill button:active {
+  opacity: 0.55;
+}
+.ios-notes .circle.pulse {
+  animation: ios-pulse 0.32s ease-out;
+}
+@keyframes ios-pulse {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.ios-notes .circle.disabled {
+  color: var(--icon-disabled);
+}
+.ios-notes .circle.disabled:active {
+  opacity: 1;
+}
+
+.ios-notes .pill {
+  height: 44px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+}
+.ios-notes .pill button {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- top bar ---------- */
+.ios-notes .nav {
+  position: absolute;
+  top: var(--safe-top);
+  left: 16px;
+  right: 16px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 5;
+  pointer-events: none;
+}
+.ios-notes .nav > * {
+  pointer-events: auto;
+}
+.ios-notes .nav > span {
+  width: 44px;
+}
+.ios-notes .nav-title {
+  position: absolute;
+  left: 60px;
+  right: 60px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.41px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.18s;
+  pointer-events: none;
+}
+.ios-notes .nav-title.on {
+  opacity: 1;
+}
+
+.ios-notes .nav-right {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.ios-notes .nav-right .pill {
+  width: 98px;
+  padding: 0 3px;
+  justify-content: space-between;
+}
+.ios-notes .nav-right .pill button {
+  width: 46px;
+}
+.ios-notes .pill button.dim {
+  color: var(--icon-disabled);
+}
+.ios-notes .circle.done {
+  background: var(--done-bg);
+  color: var(--done-fg);
+}
+
+.ios-notes .top-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--safe-top) + 60px);
+  background: var(--edge-top);
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.ios-notes .top-edge.on {
+  opacity: 1;
+}
+
+/* ---------- bottom bar ---------- */
+.ios-notes .bottom-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--safe-bottom) + 76px);
+  background: var(--edge-bottom);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.ios-notes .bottom-bar {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: max(14px, calc(var(--safe-bottom) - 5px));
+  height: 47px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  z-index: 5;
+}
+.ios-notes .bottom-bar .spacer {
+  flex: 1;
+}
+
+.ios-notes .search-pill {
+  flex: 1;
+  height: 47px;
+  border-radius: 24px;
+  background: var(--glass-strong);
+  display: flex;
+  align-items: center;
+  padding: 0 16px 0 15px;
+  gap: 8px;
+  color: var(--label);
+}
+.ios-notes .search-pill > svg {
+  flex: none;
+}
+.ios-notes .search-pill input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+  font-size: 17px;
+  letter-spacing: -0.41px;
+  padding: 0;
+  margin: 0;
+  caret-color: var(--caret);
+  -webkit-appearance: none;
+  appearance: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.ios-notes .search-pill input::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+.ios-notes .search-pill input::-webkit-search-cancel-button,
+.ios-notes .search-pill input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+.ios-notes .pill.tools {
+  height: 48px;
+  border-radius: 24px;
+  width: 165px;
+  padding: 0 4px;
+  justify-content: space-around;
+}
+.ios-notes .pill.tools button {
+  width: 52px;
+  height: 48px;
+}
+
+/* ---------- note list ---------- */
+.ios-notes .large-title {
+  margin: 21px 16px 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: 0.37px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios-notes .list-subtitle {
+  margin: -2px 16px 0;
+  color: var(--secondary);
+  font-size: 17px;
+  line-height: 20px;
+}
+
+.ios-notes .note-section {
+  margin-top: 26px;
+}
+.ios-notes .large-title + .note-section {
+  margin-top: 22px;
+}
+.ios-notes .list-subtitle + .note-section {
+  margin-top: 16px;
+}
+
+.ios-notes .section-header {
+  margin: 0 16px 11px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: 0.38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ios-notes .section-chevron {
+  color: var(--accent);
+  display: flex;
+  margin-right: 13px;
+  transition: transform 0.2s;
+}
+.ios-notes .section-chevron.closed {
+  transform: rotate(-90deg);
+}
+
+.ios-notes .card {
+  margin: 0 16px;
+  background: var(--card);
+  border-radius: 26px;
+  overflow: hidden;
+}
+
+.ios-notes .row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9.5px 15px 8.5px 28px;
+}
+.ios-notes .row:active,
+.ios-notes .folder-row:active {
+  background: var(--card-press);
+}
+.ios-notes .row-title {
+  font-size: 17px;
+  line-height: 21px;
+  font-weight: 600;
+  letter-spacing: -0.41px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios-notes .row-meta {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.24px;
+  color: var(--secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios-notes .row-date {
+  margin-right: 8px;
+}
+.ios-notes .row-folder {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.24px;
+  color: var(--secondary);
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.ios-notes .row-folder svg {
+  margin-top: -1px;
+}
+.ios-notes .row-sep {
+  height: 1px;
+  margin: 0 15px 0 28px;
+  background: var(--separator);
+}
+
+/* ---------- folders ---------- */
+.ios-notes .folder-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 16px;
+  text-align: left;
+}
+.ios-notes .folder-icon {
+  color: var(--accent);
+  display: flex;
+  width: 30px;
+  margin-right: 12px;
+}
+.ios-notes .folder-name {
+  flex: 1;
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios-notes .folder-count {
+  color: var(--secondary);
+  margin: 0 10px 0 8px;
+}
+.ios-notes .folder-chevron {
+  color: var(--tertiary);
+  display: flex;
+}
+.ios-notes .row-sep.folder-sep {
+  margin-left: 58px;
+}
+
+/* ---------- note ---------- */
+.ios-notes .note-screen .note-scroll {
+  display: flex;
+  flex-direction: column;
+}
+.ios-notes .note-content {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 15px 22px calc(var(--safe-bottom) + 110px) 26px;
+}
+.ios-notes .note-screen.editing .note-content {
+  padding-bottom: 120px;
+}
+.ios-notes .note-date {
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: -0.08px;
+  color: var(--secondary);
+  margin: -6px 0 10px;
+}
+.ios-notes .note-text {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.ios-notes .note-title-line,
+.ios-notes .note-editable.with-title::first-line {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: 0.36px;
+}
+.ios-notes .note-title-line {
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+.ios-notes .note-line {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.ios-notes .note-editable {
+  flex: 1 0 auto;
+  min-height: 60vh;
+  outline: none;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  caret-color: var(--caret);
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+  -webkit-user-modify: read-write-plaintext-only;
+}
+
+.ios-notes .note-numbered {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ios-notes .note-numbered li {
+  display: flex;
+  align-items: baseline;
+}
+.ios-notes .note-numbered .num {
+  flex: none;
+  width: var(--num-w, 1.8em);
+  font-variant-numeric: tabular-nums;
+}
+.ios-notes .note-numbered .txt {
+  flex: 1;
+  min-width: 0;
+  word-wrap: break-word;
+}
+
+/* formatting bar shown above the keyboard */
+.ios-notes .format-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 13px;
+  height: 47px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-left: 7px;
+  gap: 24px;
+  z-index: 6;
+  white-space: nowrap;
+}
+.ios-notes .format-bar > * {
+  flex: none;
+  width: 44px;
+  display: flex;
+  justify-content: center;
+}
+.ios-notes .fmt-aa {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.ios-notes.framed .format-bar {
+  bottom: 13px;
+}
