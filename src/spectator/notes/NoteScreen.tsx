@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { SceneNote } from '../../domain/scene';
 import type { SpectatorBindings } from '../types';
-import { noteHeaderDate } from './format';
-import { Check, Checklist, ChevronLeft, Compose, Ellipsis, Markup, Paperclip, Share, Table } from './icons';
+import { Check, Checklist, ChevronLeft, Compose, Ellipsis, Markup, Paperclip, Share, Table, Undo } from './icons';
 
 interface Props {
   bindings: SpectatorBindings;
@@ -18,6 +17,8 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
   const [editing, setEditing] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [empty, setEmpty] = useState(() => !note?.text.trim());
+  // Notes shows an undo button once the note has been changed in this visit.
+  const [edited, setEdited] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorHandle | null>(null);
 
@@ -43,7 +44,6 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
             if (note.editable && e.target === e.currentTarget) editorRef.current?.focusEnd();
           }}
         >
-          <div className="note-date">{noteHeaderDate(note.timestamp)}</div>
           {note.kind === 'list' && <ListBody note={note} lines={lines} />}
           {note.kind === 'static' && <StaticBody text={note.text} />}
           {note.editable && (
@@ -54,6 +54,7 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
               handleRef={editorRef}
               scrollRef={scrollRef}
               onText={(t) => {
+                if (t !== note.text) setEdited(true);
                 setEmpty(!t.trim());
                 bindings.onNoteText(note.id, t);
               }}
@@ -69,6 +70,11 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
           <ChevronLeft size={28} />
         </button>
         <div className="nav-right">
+          {edited && (
+            <button className="glass circle" aria-label="Undo" onPointerDown={(e) => e.preventDefault()}>
+              <Undo size={26} />
+            </button>
+          )}
           <div className="glass pill">
             <button aria-label="Share" className={empty && note.editable ? 'dim' : ''}>
               <Share size={28} />
@@ -149,12 +155,11 @@ function StaticBody({ text }: { text: string }) {
 }
 
 function ListBody({ note, lines }: { note: SceneNote; lines: string[] }) {
-  const digits = String(lines.length).length;
   return (
     <div className="note-text">
       <div className="note-title-line">{note.title}</div>
       {note.preview && note.preview !== lines[0] && <div className="note-line">{note.preview}</div>}
-      <ol className="note-numbered" style={{ ['--num-w' as string]: `${digits * 0.62 + 0.55}em` }}>
+      <ol className="note-numbered">
         {lines.map((l, i) => (
           <li key={i}>
             <span className="num">{i + 1}.</span>

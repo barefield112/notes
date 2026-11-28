@@ -35,6 +35,7 @@
 
 .ios-notes[data-theme='dark'] {
   color-scheme: dark;
+  --note-text: #dcdcdc;
   --bg: #000;
   --card: #1c1c1e;
   --card-press: #2c2c2e;
@@ -250,7 +251,7 @@
   gap: 13px;
 }
 .ios-notes .nav-right .pill {
-  width: 98px;
+  width: 100px;
   padding: 0 3px;
   justify-content: space-between;
 }
@@ -511,18 +512,12 @@
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  padding: 15px 22px calc(var(--safe-bottom) + 110px) 26px;
+  padding: 14px 22px calc(var(--safe-bottom) + 110px) 25px;
+  color: var(--note-text, var(--label));
+  line-height: 24px;
 }
 .ios-notes .note-screen.editing .note-content {
   padding-bottom: 120px;
-}
-.ios-notes .note-date {
-  text-align: center;
-  font-size: 13px;
-  line-height: 18px;
-  letter-spacing: -0.08px;
-  color: var(--secondary);
-  margin: -6px 0 10px;
 }
 .ios-notes .note-text {
   flex: 1 0 auto;
@@ -533,7 +528,7 @@
 .ios-notes .note-editable.with-title::first-line {
   font-family: var(--font-display);
   font-size: 28px;
-  line-height: 36px;
+  line-height: 40px;
   font-weight: 700;
   letter-spacing: 0.36px;
 }
@@ -558,24 +553,24 @@
   -webkit-user-modify: read-write-plaintext-only;
 }
 
+/* Numbered list, measured from a real Notes list: markers are right-aligned so
+   the dots line up (right edge 26px into the text column) and item text starts
+   at a fixed 35px indent. Lines are 24px apart. */
 .ios-notes .note-numbered {
   list-style: none;
-  margin: 0;
+  margin: 3px 0 0;
   padding: 0;
 }
 .ios-notes .note-numbered li {
-  display: flex;
-  align-items: baseline;
+  position: relative;
+  padding-left: 35.5px;
+  word-wrap: break-word;
 }
 .ios-notes .note-numbered .num {
-  flex: none;
-  width: var(--num-w, 1.8em);
-  font-variant-numeric: tabular-nums;
-}
-.ios-notes .note-numbered .txt {
-  flex: 1;
-  min-width: 0;
-  word-wrap: break-word;
+  position: absolute;
+  top: 0;
+  right: calc(100% - 26.3px);
+  white-space: nowrap;
 }
 
 /* formatting bar shown above the keyboard */

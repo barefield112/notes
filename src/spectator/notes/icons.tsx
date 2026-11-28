@@ -144,3 +144,10 @@ export const Close = ({ size = 22, ...p }: P) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </svg>
 );
+
+export const Undo = ({ size = 24, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.8}>
+    <path d="M8.6 5.2 4.4 9.4l4.2 4.2" />
+    <path d="M4.6 9.4h9.6a5.6 5.6 0 0 1 0 11.2H11" />
+  </svg>
+);
