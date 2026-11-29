@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { SpectatorBindings } from '../types';
 import { useVisualViewport } from '../useVisualViewport';
 import { FoldersScreen } from './FoldersScreen';
@@ -174,14 +174,24 @@ export function NotesApp({ bindings, framed, persistKey }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy, bindings, stack, push]);
 
-  // ---- edge swipe back ----
-  const swipe = useRef<{ x: number; y: number; t: number; active: boolean; width: number } | null>(null);
+  // ---- swipe back (iOS 26 style: a left-to-right swipe from anywhere goes back one level) ----
+  const swipe = useRef<{
+    x: number;
+    y: number;
+    active: boolean;
+    width: number;
+    lastX: number;
+    lastT: number;
+    vx: number;
+  } | null>(null);
   const onTouchStart = (e: React.TouchEvent) => {
-    if (busy || stack.length < 2) return;
+    if (busy || stack.length < 2 || e.touches.length !== 1) return;
+    const target = e.target as HTMLElement;
+    // Leave controls that use horizontal drags themselves alone.
+    if (target.closest('.format-bar, input, textarea, .search-pill')) return;
     const t = e.touches[0];
     const rect = rootRef.current!.getBoundingClientRect();
-    if (t.clientX - rect.left > 24) return;
-    swipe.current = { x: t.clientX, y: t.clientY, t: performance.now(), active: false, width: rect.width };
+    swipe.current = { x: t.clientX, y: t.clientY, active: false, width: rect.width, lastX: t.clientX, lastT: performance.now(), vx: 0 };
   };
   const onTouchMove = (e: React.TouchEvent) => {
     const s = swipe.current;
@@ -190,26 +200,32 @@ export function NotesApp({ bindings, framed, persistKey }: Props) {
     const dx = t.clientX - s.x;
     const dy = t.clientY - s.y;
     if (!s.active) {
-      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+      // Decide direction once the finger has moved a little: vertical = scroll, leftward = ignore.
+      if (Math.hypot(dx, dy) < 10) return;
+      if (dx <= 0 || Math.abs(dy) * 1.2 > dx) {
         swipe.current = null;
         return;
       }
-      if (dx > 8) {
-        s.active = true;
-        (document.activeElement as HTMLElement | null)?.blur?.();
-        setPhase('drag');
-      } else return;
+      s.active = true;
+      // Restart from here so the page doesn't jump by the detection distance.
+      s.x = t.clientX - 1;
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      setPhase('drag');
     }
-    setDragX(Math.max(0, dx));
+    const now = performance.now();
+    const dt = Math.max(1, now - s.lastT);
+    s.vx = 0.8 * ((t.clientX - s.lastX) / dt) + 0.2 * s.vx; // smoothed release velocity (px/ms)
+    s.lastX = t.clientX;
+    s.lastT = now;
+    setDragX(Math.max(0, t.clientX - s.x));
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     const s = swipe.current;
     swipe.current = null;
     if (!s?.active) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - s.x;
-    const v = dx / Math.max(1, performance.now() - s.t);
-    if (dx > s.width * 0.35 || v > 0.5) {
+    const dx = e.changedTouches[0].clientX - s.x;
+    const flungBack = s.vx < -0.3;
+    if (!flungBack && (dx > s.width * 0.3 || s.vx > 0.45)) {
       pop(true);
     } else {
       setPhase('cancel-run');
@@ -217,6 +233,17 @@ export function NotesApp({ bindings, framed, persistKey }: Props) {
       finishAfter();
     }
   };
+
+  const navRef = useRef({ push, pop, compose });
+  navRef.current = { push, pop, compose };
+  const nav = useMemo<Nav>(
+    () => ({
+      push: (r) => navRef.current.push(r),
+      back: () => navRef.current.pop(),
+      compose: () => navRef.current.compose(),
+    }),
+    [],
+  );
 
   const layers = leaving ? [...stack, leaving] : stack;
   const width = rootRef.current?.clientWidth ?? 390;
@@ -247,6 +274,15 @@ export function NotesApp({ bindings, framed, persistKey }: Props) {
     };
   };
 
+  /** While swiping, the top page's controls stay fixed and the page underneath hides its own. */
+  const dragClass = (i: number) => {
+    if (phase !== 'drag' && phase !== 'cancel-run') return '';
+    const top = layers.length - 1;
+    if (i === top) return phase === 'drag' ? 'drag-top' : 'drag-top cancelling';
+    if (i === top - 1) return 'drag-under';
+    return '';
+  };
+
   const theme = useTheme(presentation.appearance);
 
   const rootStyle: React.CSSProperties = useMemo(() => {
@@ -271,34 +307,18 @@ export function NotesApp({ bindings, framed, persistKey }: Props) {
     >
       <input ref={proxyRef} className="focus-proxy" aria-hidden tabIndex={-1} autoComplete="off" />
       {layers.map((r, i) => (
-        <div key={r.uid} className="layer" data-layer={r.uid} style={layerStyle(i)}>
-          {r.screen === 'folders' && (
-            <FoldersScreen
-              bindings={bindings}
-              onOpen={(folder) => push({ screen: 'list', folder })}
-              onCompose={compose}
-            />
-          )}
-          {r.screen === 'list' && (
-            <NoteListScreen
-              bindings={bindings}
-              folder={r.folder}
-              onBack={() => pop()}
-              onOpen={(id) => push({ screen: 'note', id })}
-              onCompose={compose}
-            />
-          )}
-          {r.screen === 'note' && (
-            <NoteScreen
-              key={`${bindings.sessionId}:${r.id}`}
-              bindings={bindings}
-              noteId={r.id}
-              autofocus={!!r.autofocus}
-              keyboardOpen={framed ? true : keyboardOpen}
-              onBack={() => pop()}
-              onCompose={compose}
-            />
-          )}
+        <div
+          key={r.uid}
+          className={`layer ${dragClass(i)}`}
+          data-layer={r.uid}
+          style={{ ...layerStyle(i), ['--drag' as string]: `${dragX}px` }}
+        >
+          <LayerContent
+            route={r}
+            bindings={bindings}
+            keyboardOpen={framed ? true : keyboardOpen}
+            nav={nav}
+          />
         </div>
       ))}
     </div>
@@ -317,3 +337,51 @@ function useTheme(appearance: 'dark' | 'light' | 'system'): 'dark' | 'light' {
   if (appearance === 'system') return systemDark ? 'dark' : 'light';
   return appearance;
 }
+
+interface Nav {
+  push(r: NewRoute): void;
+  back(): void;
+  compose(): void;
+}
+
+/**
+ * One page of the navigation stack. Memoized so that dragging (which re-renders
+ * the layer wrappers every frame) doesn't re-render the pages themselves.
+ */
+const LayerContent = memo(function LayerContent({
+  route: r,
+  bindings,
+  keyboardOpen,
+  nav,
+}: {
+  route: Route;
+  bindings: SpectatorBindings;
+  keyboardOpen: boolean;
+  nav: Nav;
+}) {
+  if (r.screen === 'folders') {
+    return <FoldersScreen bindings={bindings} onOpen={(folder) => nav.push({ screen: 'list', folder })} onCompose={nav.compose} />;
+  }
+  if (r.screen === 'list') {
+    return (
+      <NoteListScreen
+        bindings={bindings}
+        folder={r.folder}
+        onBack={nav.back}
+        onOpen={(id) => nav.push({ screen: 'note', id })}
+        onCompose={nav.compose}
+      />
+    );
+  }
+  return (
+    <NoteScreen
+      key={`${bindings.sessionId}:${r.id}`}
+      bindings={bindings}
+      noteId={r.id}
+      autofocus={!!r.autofocus}
+      keyboardOpen={keyboardOpen}
+      onBack={nav.back}
+      onCompose={nav.compose}
+    />
+  );
+});

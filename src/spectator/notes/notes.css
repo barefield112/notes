@@ -132,6 +132,8 @@
 }
 
 .ios-notes .scroll {
+  /* Vertical scrolling is native; horizontal drags are left to the swipe-back gesture. */
+  touch-action: pan-y;
   position: absolute;
   inset: 0;
   overflow-y: auto;
@@ -743,4 +745,19 @@
 /* The moving blob skips the heavier rim-blur layer to keep the morph smooth. */
 .ios-notes .morph-blob.glass::after {
   display: none;
+}
+
+/* ---------- swipe back ---------- */
+.ios-notes .layer.drag-top [data-morph] {
+  transform: translateX(calc(-1 * var(--drag, 0px)));
+}
+.ios-notes .layer.drag-top.cancelling [data-morph] {
+  transition: transform 420ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.ios-notes .layer.drag-under [data-morph] {
+  visibility: hidden;
+}
+/* Let the fixed controls show outside the sliding page while dragging. */
+.ios-notes .layer.drag-top > .screen {
+  overflow: visible;
 }
