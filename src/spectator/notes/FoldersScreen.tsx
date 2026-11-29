@@ -64,18 +64,18 @@ export function FoldersScreen({ bindings, onOpen, onCompose }: Props) {
       <header className="nav">
         <span />
         <div className={`nav-title ${titleGone ? 'on' : ''}`}>Folders</div>
-        <button className="glass circle" aria-label="More">
+        <button className="glass circle" data-morph="top-right" aria-label="More">
           <Ellipsis size={25} />
         </button>
       </header>
 
       <div className="bottom-edge" />
       <footer className="bottom-bar">
-        <button className="glass circle big" aria-label="New Folder">
+        <button className="glass circle big" data-morph="bottom-left" aria-label="New Folder">
           <NewFolder size={26} />
         </button>
         <span className="spacer" />
-        <button className="glass circle big" onClick={onCompose} aria-label="New Note">
+        <button className="glass circle big" data-morph="bottom-right" onClick={onCompose} aria-label="New Note">
           <Compose size={27} />
         </button>
       </footer>

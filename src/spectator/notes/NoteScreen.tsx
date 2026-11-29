@@ -1,7 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { SceneNote } from '../../domain/scene';
 import type { SpectatorBindings } from '../types';
-import { Check, Checklist, ChevronLeft, Compose, Ellipsis, Markup, Paperclip, Share, Table, Undo } from './icons';
+import { noteHeaderDate } from './format';
+import {
+  BlockQuote,
+  Bullets,
+  Check,
+  Checklist,
+  ChevronLeft,
+  Compose,
+  Ellipsis,
+  Highlighter,
+  IndentLess,
+  IndentMore,
+  Link,
+  Markup,
+  MoveDown,
+  MoveUp,
+  Paperclip,
+  Share,
+  Table,
+  Undo,
+} from './icons';
+
+/** Height of the date line kept just above the title; scrolled out of view at rest. */
+const DATE_H = 18;
 
 interface Props {
   bindings: SpectatorBindings;
@@ -20,7 +43,18 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
   // Notes shows an undo button once the note has been changed in this visit.
   const [edited, setEdited] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorHandle | null>(null);
+
+  // Like Notes: the date sits above the title and only shows when you scroll to the very top.
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = DATE_H;
+  }, [!!note]);
+  const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const y = e.currentTarget.scrollTop;
+    setScrolled(y > DATE_H + 4);
+    if (dateRef.current) dateRef.current.style.opacity = String(Math.min(1, Math.max(0, 1 - y / DATE_H)));
+  };
 
   // Freeze the list lines for as long as this note is on screen, then report that it was shown.
   const [lines] = useState(() => bindings.listLines);
@@ -36,7 +70,7 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
 
   return (
     <div className={`screen note-screen ${editing ? 'editing' : ''}`}>
-      <div className="scroll note-scroll" ref={scrollRef} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}>
+      <div className="scroll note-scroll" ref={scrollRef} onScroll={onScroll}>
         <div className="nav-spacer" />
         <div
           className="note-content"
@@ -44,6 +78,9 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
             if (note.editable && e.target === e.currentTarget) editorRef.current?.focusEnd();
           }}
         >
+          <div className="note-date" ref={dateRef} style={{ opacity: 0 }}>
+            {noteHeaderDate(note.timestamp)}
+          </div>
           {note.kind === 'list' && <ListBody note={note} lines={lines} />}
           {note.kind === 'static' && <StaticBody text={note.text} />}
           {note.editable && (
@@ -66,16 +103,16 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
 
       <div className={`top-edge ${scrolled ? 'on' : ''}`} />
       <header className="nav">
-        <button className="glass circle" onClick={onBack} aria-label="Back">
+        <button className="glass circle" data-morph="back" onClick={onBack} aria-label="Back">
           <ChevronLeft size={28} />
         </button>
         <div className="nav-right">
           {edited && (
-            <button className="glass circle" aria-label="Undo" onPointerDown={(e) => e.preventDefault()}>
+            <button className="glass circle" data-morph="undo" aria-label="Undo" onPointerDown={(e) => e.preventDefault()}>
               <Undo size={26} />
             </button>
           )}
-          <div className="glass pill">
+          <div className="glass pill nav-pill" data-morph="top-right">
             <button aria-label="Share" className={empty && note.editable ? 'dim' : ''}>
               <Share size={28} />
             </button>
@@ -86,6 +123,7 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
           {editing && (
             <button
               className="circle done"
+              data-morph="done"
               aria-label="Done"
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => editorRef.current?.blur()}
@@ -100,7 +138,7 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
         <>
           <div className="bottom-edge" />
           <footer className="bottom-bar">
-            <div className="glass pill tools">
+            <div className="glass pill tools" data-morph="bottom-left">
               <button aria-label="Checklist">
                 <Checklist size={30} />
               </button>
@@ -112,25 +150,63 @@ export function NoteScreen({ bindings, noteId, autofocus, keyboardOpen, onBack, 
               </button>
             </div>
             <span className="spacer" />
-            <button className={`glass circle big ${composeDisabled ? 'disabled' : ''}`} onClick={composeDisabled ? undefined : onCompose} aria-label="New Note">
+            <button
+              className={`glass circle big ${composeDisabled ? 'disabled' : ''}`}
+              data-morph="bottom-right"
+              onClick={composeDisabled ? undefined : onCompose} aria-label="New Note">
               <Compose size={27} />
             </button>
           </footer>
         </>
       )}
 
-      {showFormatBar && keyboardOpen && (
-        <div className="format-bar glass" onPointerDown={(e) => e.preventDefault()}>
-          <span className="fmt-aa">Aa</span>
-          <Checklist size={30} />
-          <Table size={29} />
-          <Paperclip size={30} />
-          <Markup size={26} />
-          <span className="fmt-cut">
-            <Table size={29} />
-          </span>
-        </div>
-      )}
+      {showFormatBar && keyboardOpen && <FormatBar />}
+    </div>
+  );
+}
+
+/** The Notes formatting bar shown above the keyboard: a glass pill that scrolls sideways. */
+function FormatBar() {
+  const [touching, setTouching] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const glowAt = (clientX: number) => {
+    const bar = barRef.current;
+    if (bar) bar.style.setProperty('--gx', `${clientX - bar.getBoundingClientRect().left}px`);
+  };
+  return (
+    <div
+      ref={barRef}
+      className={`format-bar glass ${touching ? 'touching' : ''}`}
+      // Keep focus (and the keyboard) in the note when the bar is touched.
+      onMouseDown={(e) => e.preventDefault()}
+      onTouchStart={(e) => {
+        glowAt(e.touches[0].clientX);
+        setTouching(true);
+      }}
+      onTouchMove={(e) => glowAt(e.touches[0].clientX)}
+      onTouchEnd={() => setTouching(false)}
+      onTouchCancel={() => setTouching(false)}
+    >
+      <div className="format-scroll">
+        <span className="fmt-aa">Aa</span>
+        <span><Checklist size={30} /></span>
+        <span><Table size={29} /></span>
+        <span><Paperclip size={30} /></span>
+        <span><Markup size={26} /></span>
+        <span className="fmt-letter fmt-b">B</span>
+        <span className="fmt-letter fmt-i">I</span>
+        <span className="fmt-letter fmt-u">U</span>
+        <span className="fmt-letter fmt-s">S</span>
+        <span><Highlighter size={27} /></span>
+        <span><Link size={27} /></span>
+        <span><IndentLess size={27} /></span>
+        <span><IndentMore size={27} /></span>
+        <span><MoveUp size={27} /></span>
+        <span><MoveDown size={27} /></span>
+        <span><BlockQuote size={27} /></span>
+        <span><Bullets size={27} /></span>
+      </div>
+      <div className="format-glow" />
     </div>
   );
 }

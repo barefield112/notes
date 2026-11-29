@@ -94,18 +94,18 @@ export function NoteListScreen({ bindings, folder, onBack, onOpen, onCompose }: 
 
       <div className={`top-edge ${scrolled ? 'on' : ''}`} />
       <header className="nav">
-        <button className="glass circle" onClick={onBack} aria-label="Back">
+        <button className="glass circle" data-morph="back" onClick={onBack} aria-label="Back">
           <ChevronLeft size={28} />
         </button>
         <div className={`nav-title ${titleGone ? 'on' : ''}`}>{folder}</div>
-        <button key={pulse} className={`glass circle ${pulse ? 'pulse' : ''}`} aria-label="More" {...resetLongPress}>
+        <button key={pulse} className={`glass circle ${pulse ? 'pulse' : ''}`} data-morph="top-right" aria-label="More" {...resetLongPress}>
           <Ellipsis size={25} />
         </button>
       </header>
 
       <div className="bottom-edge" />
       <footer className="bottom-bar">
-        <label className="glass search-pill">
+        <label className="glass search-pill" data-morph="bottom-left">
           <Search size={23} />
           <input
             ref={searchRef}
@@ -123,11 +123,11 @@ export function NoteListScreen({ bindings, folder, onBack, onOpen, onCompose }: 
           {!query && <Mic size={23} className="mic" />}
         </label>
         {searching ? (
-          <button className="glass circle big" onPointerDown={(e) => e.preventDefault()} onClick={endSearch} aria-label="Cancel">
+          <button className="glass circle big" data-morph="bottom-right" onPointerDown={(e) => e.preventDefault()} onClick={endSearch} aria-label="Cancel">
             <Close size={22} />
           </button>
         ) : (
-          <button className="glass circle big" onClick={onCompose} aria-label="New Note">
+          <button className="glass circle big" data-morph="bottom-right" onClick={onCompose} aria-label="New Note">
             <Compose size={27} />
           </button>
         )}

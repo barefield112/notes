@@ -48,14 +48,16 @@
   --caret: #dbb03d;
   --done-bg: #dbb03c;
   --done-fg: #fffc73;
-  --glass: rgba(30, 30, 32, 0.8);
-  --glass-strong: rgba(34, 34, 36, 0.86);
-  --glass-ring: rgba(255, 255, 255, 0.11);
+  --glass-tint: rgba(40, 40, 42, 0.6);
+  --glass-ring: rgba(255, 255, 255, 0.1);
+  --glass-hi: rgba(255, 255, 255, 0.3);
+  --glass-hi2: rgba(255, 255, 255, 0.1);
+  --glass-press: rgba(150, 150, 156, 0.75);
   --glass-shadow: none;
   --icon: #fff;
   --icon-disabled: #595959;
   --edge-top: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.92) 45%, rgba(0, 0, 0, 0) 100%);
-  --edge-bottom: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 100%);
+  --edge-bottom: linear-gradient(to top, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.25) 50%, rgba(0, 0, 0, 0) 100%);
   --check-cut: #1e1e20;
 }
 
@@ -74,9 +76,11 @@
   --caret: #e0a500;
   --done-bg: #e5b324;
   --done-fg: #fff;
-  --glass: rgba(255, 255, 255, 0.78);
-  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass-tint: rgba(255, 255, 255, 0.55);
   --glass-ring: rgba(0, 0, 0, 0.06);
+  --glass-hi: rgba(255, 255, 255, 0.9);
+  --glass-hi2: rgba(255, 255, 255, 0.5);
+  --glass-press: rgba(200, 200, 205, 0.8);
   --glass-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
   --icon: #1c1c1e;
   --icon-disabled: #b5b5b8;
@@ -148,13 +152,46 @@
   height: calc(var(--safe-bottom) + 90px);
 }
 
-/* ---------- glass controls ---------- */
+/* ---------- liquid glass ----------
+   Content behind stays visible: a light tint with a small blur in the middle,
+   a stronger blur around the rim (an approximation of the lensing at the
+   edges), and a bright rim highlight. Both layers are pseudo-elements so the
+   element itself never becomes a backdrop root and icons sit on top. */
 .ios-notes .glass {
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: inset 0 0 0 1px var(--glass-ring), var(--glass-shadow);
+  position: relative;
+  z-index: 0;
+  background: transparent;
+  box-shadow: var(--glass-shadow);
   color: var(--icon);
+}
+.ios-notes .glass::before,
+.ios-notes .glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+}
+.ios-notes .glass::before {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(2.5px) saturate(170%);
+  backdrop-filter: blur(2.5px) saturate(170%);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-ring),
+    inset 1.5px 1.5px 1px -1px var(--glass-hi),
+    inset -1px -1.5px 1px -1px var(--glass-hi2);
+  transition: background-color 0.15s;
+}
+.ios-notes .glass::after {
+  -webkit-backdrop-filter: blur(7px) saturate(150%);
+  backdrop-filter: blur(7px) saturate(150%);
+  -webkit-mask-image:
+    linear-gradient(90deg, #000 0, transparent 13px, transparent calc(100% - 13px), #000 100%),
+    linear-gradient(180deg, #000 0, transparent 9px, transparent calc(100% - 9px), #000 100%);
+  mask-image:
+    linear-gradient(90deg, #000 0, transparent 13px, transparent calc(100% - 13px), #000 100%),
+    linear-gradient(180deg, #000 0, transparent 9px, transparent calc(100% - 9px), #000 100%);
 }
 
 .ios-notes .circle {
@@ -170,7 +207,10 @@
   width: 47px;
   height: 47px;
 }
-.ios-notes .circle:active,
+.ios-notes .glass.circle:active::before {
+  background: var(--glass-press);
+}
+.ios-notes .circle.done:active,
 .ios-notes .pill button:active {
   opacity: 0.55;
 }
@@ -195,6 +235,7 @@
 }
 
 .ios-notes .pill {
+  box-sizing: border-box;
   height: 44px;
   border-radius: 22px;
   display: flex;
@@ -250,12 +291,15 @@
   align-items: center;
   gap: 13px;
 }
-.ios-notes .nav-right .pill {
+/* Share + ••• pill. Styled by its own class (not by its position) so the
+   morph's copy of it lays out identically. */
+.ios-notes .pill.nav-pill {
+  box-sizing: border-box;
   width: 100px;
   padding: 0 3px;
   justify-content: space-between;
 }
-.ios-notes .nav-right .pill button {
+.ios-notes .pill.nav-pill button {
   width: 46px;
 }
 .ios-notes .pill button.dim {
@@ -298,7 +342,7 @@
   position: absolute;
   left: 28px;
   right: 28px;
-  bottom: max(14px, calc(var(--safe-bottom) - 5px));
+  bottom: calc(max(14px, calc(var(--safe-bottom) - 5px)) / 2);
   height: 47px;
   display: flex;
   align-items: center;
@@ -310,10 +354,11 @@
 }
 
 .ios-notes .search-pill {
+  box-sizing: border-box;
   flex: 1;
+  min-width: 0;
   height: 47px;
   border-radius: 24px;
-  background: var(--glass-strong);
   display: flex;
   align-items: center;
   padding: 0 16px 0 15px;
@@ -513,11 +558,24 @@
   display: flex;
   flex-direction: column;
   padding: 14px 22px calc(var(--safe-bottom) + 110px) 25px;
+  /* tall enough to scroll the date (18px) out of view at rest */
+  min-height: calc(100% - var(--safe-top) - 44px + 18px);
+  box-sizing: border-box;
   color: var(--note-text, var(--label));
   line-height: 24px;
 }
 .ios-notes .note-screen.editing .note-content {
   padding-bottom: 120px;
+}
+.ios-notes .note-date {
+  flex: none;
+  height: 18px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: -0.08px;
+  color: var(--secondary);
+  white-space: nowrap;
 }
 .ios-notes .note-text {
   flex: 1 0 auto;
@@ -573,7 +631,7 @@
   white-space: nowrap;
 }
 
-/* formatting bar shown above the keyboard */
+/* formatting bar shown above the keyboard: glass pill, scrolls sideways */
 .ios-notes .format-bar {
   position: absolute;
   left: 12px;
@@ -581,24 +639,108 @@
   bottom: 13px;
   height: 47px;
   border-radius: 24px;
+  z-index: 6;
+}
+.ios-notes .format-scroll {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   display: flex;
   align-items: center;
-  overflow: hidden;
-  padding-left: 7px;
-  gap: 24px;
-  z-index: 6;
-  white-space: nowrap;
+  gap: 20px;
+  padding: 0 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
 }
-.ios-notes .format-bar > * {
+.ios-notes .format-scroll::-webkit-scrollbar {
+  display: none;
+}
+.ios-notes .format-scroll > * {
   flex: none;
   width: 44px;
+  height: 44px;
   display: flex;
+  align-items: center;
   justify-content: center;
+}
+.ios-notes .format-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(110px circle at var(--gx, 50%) 50%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%);
+}
+.ios-notes .format-bar.touching .format-glow {
+  opacity: 1;
+  transition-duration: 0.1s;
 }
 .ios-notes .fmt-aa {
   font-size: 22px;
   letter-spacing: 0;
 }
-.ios-notes.framed .format-bar {
-  bottom: 13px;
+.ios-notes .fmt-letter {
+  font-size: 23px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.ios-notes .fmt-b {
+  font-weight: 700;
+}
+.ios-notes .fmt-i {
+  font-family: 'New York', 'Iowan Old Style', Georgia, serif;
+  font-style: italic;
+}
+.ios-notes .fmt-u {
+  text-decoration: underline;
+  text-decoration-thickness: 1.8px;
+  text-underline-offset: 3px;
+}
+.ios-notes .fmt-s {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.8px;
+}
+
+/* ---------- shared-control morph during navigation ---------- */
+.ios-notes .morph-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+.ios-notes .morph-blob {
+  position: absolute;
+  overflow: hidden;
+  color: var(--icon);
+  will-change: transform;
+}
+.ios-notes .morph-content {
+  box-sizing: border-box !important;
+  position: absolute !important;
+  left: 50%;
+  top: 50%;
+  margin: 0 !important;
+  transform: translate(-50%, -50%);
+  background: transparent !important;
+  box-shadow: none !important;
+  visibility: visible !important;
+}
+.ios-notes .morph-content::before,
+.ios-notes .morph-content::after {
+  display: none !important;
+}
+.ios-notes .morph-content {
+  will-change: opacity;
+}
+.ios-notes .morph-blurred {
+  filter: blur(2.6px);
+}
+/* The moving blob skips the heavier rim-blur layer to keep the morph smooth. */
+.ios-notes .morph-blob.glass::after {
+  display: none;
 }

@@ -151,3 +151,62 @@ export const Undo = ({ size = 24, ...p }: P) => (
     <path d="M4.6 9.4h9.6a5.6 5.6 0 0 1 0 11.2H11" />
   </svg>
 );
+
+export const Highlighter = ({ size = 26, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.6}>
+    <path d="m14.6 4.2 4.4 4.4-8.6 8.6-5.2 1.1 0.9-5.4z" />
+    <path d="m12.6 6.2 4.4 4.4" />
+    <path d="M3.4 21.2h17.2" strokeWidth={1.8} />
+  </svg>
+);
+
+export const Link = ({ size = 26, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.8}>
+    <path d="M10.2 13.8a3.9 3.9 0 0 0 5.5 0l3.6-3.6a3.9 3.9 0 0 0-5.5-5.5l-1.5 1.5" />
+    <path d="M13.8 10.2a3.9 3.9 0 0 0-5.5 0l-3.6 3.6a3.9 3.9 0 0 0 5.5 5.5l1.5-1.5" />
+  </svg>
+);
+
+export const IndentLess = ({ size = 26, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.6}>
+    <path d="M3.6 5.6h14.4M3.6 9.8h10.4M3.6 14h10.4M3.6 18.2h14.4" />
+    <path d="M20.6 9.4v5.2l-3-2.6z" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const IndentMore = ({ size = 26, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.6}>
+    <path d="M6 5.6h14.4M10 9.8h10.4M10 14h10.4M6 18.2h14.4" />
+    <path d="M3.4 9.4v5.2l3-2.6z" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const MoveUp = ({ size = 26, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.8}>
+    <path d="M5 3.6h14" />
+    <path d="M12 21V7.4M6.6 12.8 12 7.4l5.4 5.4" />
+  </svg>
+);
+
+export const MoveDown = ({ size = 26, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.8}>
+    <path d="M5 21h14" />
+    <path d="M12 3.4V17M6.6 11.6 12 17l5.4-5.4" />
+  </svg>
+);
+
+export const BlockQuote = ({ size = 26, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.8}>
+    <path d="M4.4 4.6v14.8" />
+    <rect x="8.4" y="5.6" width="11.4" height="12.8" rx="2.6" fill="currentColor" opacity={0.55} stroke="none" />
+  </svg>
+);
+
+export const Bullets = ({ size = 26, ...p }: P) => (
+  <svg {...base(size, p)} strokeWidth={1.8}>
+    <circle cx="4.6" cy="6" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="4.6" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="4.6" cy="18" r="1.2" fill="currentColor" stroke="none" />
+    <path d="M9 6h11.4M9 12h11.4M9 18h11.4" />
+  </svg>
+);

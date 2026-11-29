@@ -4,6 +4,7 @@ import { useVisualViewport } from '../useVisualViewport';
 import { FoldersScreen } from './FoldersScreen';
 import { NoteListScreen } from './NoteListScreen';
 import { NoteScreen } from './NoteScreen';
+import { morphControls } from './morph';
 import './notes.css';
 
 export type Route =
@@ -105,16 +106,29 @@ export function NotesApp({ bindings, framed, persistKey }: Props) {
     }, DURATION);
   };
 
+  // Controls morph between pages (••• circle ↔ Share/••• pill, search ↔ tools) while pages slide.
+  const pendingMorph = useRef<{ from: string; to: string } | null>(null);
+  useLayoutEffect(() => {
+    const m = pendingMorph.current;
+    const root = rootRef.current;
+    if (!m || !root) return;
+    pendingMorph.current = null;
+    const layer = (u: string) => root.querySelector<HTMLElement>(`[data-layer="${u}"]`);
+    morphControls(root, layer(m.from), layer(m.to), DURATION + 40);
+  });
+
   const push = useCallback(
     (r: NewRoute) => {
       if (busy) return;
-      setStack((s) => [...s, { ...r, uid: uid() } as Route]);
+      const route = { ...r, uid: uid() } as Route;
+      pendingMorph.current = { from: stack[stack.length - 1].uid, to: route.uid };
+      setStack((s) => [...s, route]);
       setPhase('push-start');
       requestAnimationFrame(() => requestAnimationFrame(() => setPhase('push-run')));
       finishAfter();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [busy],
+    [busy, stack],
   );
 
   const afterPop = (popped: Route) => {
@@ -128,6 +142,7 @@ export function NotesApp({ bindings, framed, persistKey }: Props) {
       if (stack.length < 2 || (busy && !fromDrag)) return;
       (document.activeElement as HTMLElement | null)?.blur?.();
       const top = stack[stack.length - 1];
+      pendingMorph.current = { from: top.uid, to: stack[stack.length - 2].uid };
       setLeaving(top);
       setStack((s) => s.slice(0, -1));
       if (fromDrag) {
@@ -256,7 +271,7 @@ export function NotesApp({ bindings, framed, persistKey }: Props) {
     >
       <input ref={proxyRef} className="focus-proxy" aria-hidden tabIndex={-1} autoComplete="off" />
       {layers.map((r, i) => (
-        <div key={r.uid} className="layer" style={layerStyle(i)}>
+        <div key={r.uid} className="layer" data-layer={r.uid} style={layerStyle(i)}>
           {r.screen === 'folders' && (
             <FoldersScreen
               bindings={bindings}
